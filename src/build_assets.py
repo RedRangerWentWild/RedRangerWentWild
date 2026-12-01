@@ -158,34 +158,81 @@ DOTS_BG = (f'<pattern id="dots" width="18" height="18" patternUnits="userSpaceOn
            f'<circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern>')
 
 # ------------------------------------------------- original pixel hero sprite
-HERO = [
-    ".......RR.......",
-    "......RHRD......",
-    "....RRHRRRRD....",
-    "...RHHRRRRRRD...",
-    "...RHRRRRRRRD...",
-    "...KKKKKKKKKK...",
-    "...KVVVVVVVVK...",
-    "...RKKKKKKKKD...",
-    "...RRGDGDGDRD...",
-    "....DRRRRRRD....",
-    "......GGGG......",
-    "..RRRRRRRRRRRR..",
-    ".RHRRRRRRWWRRRD.",
-    ".RHRRRRRWWRRRRD.",
-    ".RHRRRWWWWWRRRD.",
-    ".KHRRRRRWWRRRRK.",
-    ".KRRRRRWWRRRRDK.",
-    ".KKSSSSSSSSSSKK.",
-    "...GRRRRRRRRD...",
-    "...RRRD..RRRD...",
-    "...RRRD..RRRD...",
-    "...RHRD..RHRD...",
-    "...KKKK..KKKK...",
-    "..KKKKK..KKKKK..",
+# Left half of an original 32x43 armoured hero (swept-back crest horns, slit
+# visor, vent grille, shoulder pads, knee guards). Mirrored + re-lit below.
+_HERO_LEFT = [
+    "...............K",
+    "......K.......KR",
+    "......KK.....KRH",
+    "......KRK...KRRH",
+    ".......KRK.KRRRH",
+    ".......KRRKRRRRH",
+    "......KRLHRRRRRR",
+    ".....KRLHRRRRRRR",
+    ".....KRHRRRRRRRR",
+    "....KRHRRRRRRRRR",
+    "....KRRKKKKKKKKK",
+    "....KRKVVVVVVVVV",
+    "....KRKKKKKKKKKK",
+    "....KRRRRRRRRRRR",
+    "....KDRRRRRRKKKK",
+    ".....KDRRRRRRRRR",
+    "......KDDRRRRRRR",
+    ".......KKKKKKKKK",
+    "..........KGGGGG",
+    "....KKKKKKKKKKKK",
+    "...KRHHHRRKRRRRR",
+    "..KRHHRRRRKRRRRR",
+    "..KRHRRRRDKRRRRR",
+    "..KRRRRRDKGKRRRR",
+    "..KDRRRDKGGKRRRR",
+    "...KDDDKGGGKRRRR",
+    "...KGGGKGGGKRRRR",
+    "...KGgGKGGKRRRRR",
+    "...KGgGKGKRRRRRR",
+    "...KGGGKGKRRRRRR",
+    "...KSSSKKKSSSSSS",
+    "...KRHRK.KGGGGGG",
+    "...KRRRK.KRRRRRR",
+    "....KDK..KRHRRK.",
+    ".........KRHRRK.",
+    ".........KRHRDK.",
+    ".........KRRRDK.",
+    ".........KSSSSK.",
+    ".........KRHRDK.",
+    ".........KRHRDK.",
+    "........KGGGGGK.",
+    ".......KGgGGGGK.",
+    ".......KKKKKKKK.",
 ]
-HERO_PAL = {"R": RED, "H": RED_L, "D": RED_D, "K": "#111", "G": "#2c2c30",
-            "S": "#C9CDD2", "W": WHITE, "V": "#FF2A2A"}
+
+
+def _mirror_lit(left):
+    rows = []
+    for ln in left:
+        assert len(ln) == 16, ln
+        r = ["R" if c == "H" else "H" if c == "L" else c for c in ln[::-1]]
+        for i in range(len(r) - 1):  # light from top-left: shade right-hand edges
+            if r[i] == "R" and r[i + 1] in "K.":
+                r[i] = "D"
+        rows.append(ln + "".join(r))
+    return rows
+
+
+HERO = _mirror_lit(_HERO_LEFT)
+# chest bolt emblem (row, col)
+for _r, _c in [(23, 17), (24, 16), (24, 17), (25, 14), (25, 15), (25, 16), (25, 17),
+               (26, 15), (26, 16), (27, 14), (27, 15), (28, 14)]:
+    HERO[_r] = HERO[_r][:_c] + "W" + HERO[_r][_c + 1:]
+# scarf wrap at the neck
+HERO[18] = HERO[18][:9] + "DRRHRRRRRRRRD" + HERO[18][22:]
+# two flutter frames for the scarf tail; strings cover cols -10..9 (20 wide)
+SCARF = {
+    "a": {16: "....DRR.............", 17: "..DRHRRRR...........", 18: "DRR......DDRRHRRRRR.", 19: ".D.......DD........."},
+    "b": {16: "....................", 17: "DRR.....RRR.........", 18: ".DRRRHRRRHRRRRHRRRR.", 19: "....DD....D........."},
+}
+HERO_PAL = {"R": RED, "H": RED_L, "L": "#FFB3AB", "D": RED_D, "K": "#0e0e10", "G": "#26262b",
+            "g": "#3d3d45", "S": "#C9CDD2", "W": WHITE, "V": "#FF2A2A"}
 
 ICONS = {
     "coin": ["...######...", ".##hhhhhh##.", ".#hh####hh#.", "#hh##..##hd#", "#h##.##.##d#",
@@ -230,8 +277,12 @@ def build_hero():
     <clipPath id="frame"><rect width="{W}" height="{H}" rx="22"/></clipPath>"""
     style = f"""
     text{{font-family:{SANS}}} .mono{{font-family:{MONO}}}
-    .bob{{animation:bob 1.1s steps(1) infinite}} @keyframes bob{{50%{{transform:translateY(-10px)}}}}
-    .shadow{{animation:sh 1.1s steps(1) infinite;transform-origin:1010px 352px}} @keyframes sh{{50%{{transform:scaleX(.82)}}}}
+    .bob{{animation:bob 1.2s steps(1) infinite}} @keyframes bob{{50%{{transform:translateY(-6px)}}}}
+    .shadow{{animation:sh 1.2s steps(1) infinite;transform-origin:1016px 352px}} @keyframes sh{{50%{{transform:scaleX(.86)}}}}
+    .sa{{animation:sa .5s steps(1) infinite}} @keyframes sa{{50%{{opacity:0}}}}
+    .sb{{animation:sb .5s steps(1) infinite}} @keyframes sb{{0%{{opacity:0}}50%{{opacity:1}}}}
+    .pt{{opacity:0;animation:pt 2.6s linear infinite}} @keyframes pt{{0%{{opacity:0;transform:translateY(0)}}15%{{opacity:1}}100%{{opacity:0;transform:translateY(-170px)}}}}
+    .ring{{animation:ring 1.8s ease-out infinite;transform-origin:1016px 352px}} @keyframes ring{{from{{transform:scale(.4);opacity:.9}}to{{transform:scale(1.5);opacity:0}}}}
     .visor{{animation:visor 2.2s ease-in-out infinite}} @keyframes visor{{0%,100%{{opacity:.55}}50%{{opacity:1}}}}
     .p1{{animation:p1 .9s ease-in-out infinite alternate}} @keyframes p1{{to{{transform:translateY(8px)}}}}
     .fl{{animation:fl 6s ease-in-out infinite alternate}} .f2{{animation-duration:7.5s;animation-delay:-2s}} .f3{{animation-duration:5s;animation-delay:-4s}}
@@ -280,8 +331,19 @@ def build_hero():
                 f'<g class="fl f3" opacity=".8">{cube(1140, 250, 20, RED_L, RED, RED_D)}</g>'
                 f'<g class="fl f2" opacity=".35">{cube(870, 270, 10, "#3a3a40", "#26262a", "#161618")}</g>')
 
-    hero_x, hero_y, hpx = 930, 112, 10
-    visor_row = "".join("V" if c == "V" else "." for c in HERO[6])
+    hpx = 6
+    hero_x, hero_y = 1016 - 16 * hpx, 352 - len(HERO) * hpx
+    visor_row = "".join("V" if c == "V" else "." for c in HERO[11])
+
+    def scarf(frame):
+        rows = SCARF[frame]
+        return sprite([rows[r] for r in sorted(rows)], hero_x - 10 * hpx, hero_y + min(rows) * hpx, hpx, HERO_PAL)
+
+    prnd = random.Random(11)
+    particles = "".join(
+        f'<rect class="pt" style="animation-delay:{-prnd.uniform(0, 2.6):.2f}s" x="{prnd.choice(range(900, 1130, 6))}" '
+        f'y="{prnd.choice(range(300, 346, 6))}" width="{prnd.choice([4, 6, 6, 8])}" height="{prnd.choice([4, 6, 6, 8])}" '
+        f'fill="{prnd.choice([RED, RED, RED_L, WHITE])}"/>' for _ in range(16))
     body = f"""
   <g clip-path="url(#frame)">
     <rect width="{W}" height="{H}" fill="{INK}"/>
@@ -295,11 +357,14 @@ def build_hero():
     {role_svg}
     {''.join(chips)}
     <g>{''.join(ground)}</g>
-    <rect class="shadow" x="950" y="346" width="120" height="8" fill="#000" opacity=".6"/>
+    <ellipse class="ring" cx="1016" cy="352" rx="120" ry="16" fill="none" stroke="{RED}" stroke-width="3"/>
+    <rect class="shadow" x="950" y="346" width="132" height="8" fill="#000" opacity=".6"/>
+    {particles}
     <g class="bob">
+      <g class="sa">{scarf("a")}</g><g class="sb">{scarf("b")}</g>
       {sprite(HERO, hero_x, hero_y, hpx, HERO_PAL)}
-      <g class="visor" filter="url(#bloom)">{sprite([visor_row], hero_x, hero_y + 6 * hpx, hpx, HERO_PAL)}</g>
-      <g class="p1">{pixel_text("P1", 990, 60, 4, WHITE)}<path d="M998 96 h24 l-12 12 z" fill="{RED}"/></g>
+      <g class="visor" filter="url(#bloom)">{sprite([visor_row], hero_x, hero_y + 11 * hpx, hpx, HERO_PAL)}</g>
+      <g class="p1">{pixel_text("P1", 994, hero_y - 52, 4, WHITE)}<path d="M1004 {hero_y - 18} h24 l-12 12 z" fill="{RED}"/></g>
     </g>
     <rect class="scan" x="0" y="0" width="{W}" height="50" fill="{RED}" opacity=".04"/>
     <!-- dot-matrix ticker -->
